@@ -181,6 +181,14 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   .card{padding:28px 24px;}
   .header{margin-bottom:36px;}
 }
+
+.card-simugi::before { background: radial-gradient(ellipse at 0% 0%, rgba(244,114,182,0.08) 0%, transparent 60%); }
+.card-simugi .card-accent { background: #f472b6; }
+.card-simugi .card-icon { background:rgba(244,114,182,.10); border:1px solid rgba(244,114,182,.2); }
+.card-simugi .card-icon svg { stroke: #f472b6; }
+.card-simugi .card-tag { background:rgba(244,114,182,.10); color:#f472b6; border:1px solid rgba(244,114,182,.2); }
+.card-simugi .card-arrow { color: #f472b6; }
+.frame-tag.simugi { background:rgba(244,114,182,.10); color:#f472b6; }
 </style>
 </head>
 <body>
@@ -270,7 +278,7 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
         </div>
       </div>
 
-      <div class="card card-prot" onclick="openDash('https://ipn-ugraha.github.io/proteksi/','Monitoring Proteksi','prot')">
+      <div class="card card-prot" onclick="openDash('https://monitoring-proteksi.uitjbm.workers.dev/','Monitoring Proteksi','prot')">
         <div class="card-accent"></div>
         <div class="card-num">05</div>
         <div class="card-icon">
@@ -303,6 +311,24 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
         <p>Dashboard kinerja dan performa · Rekap indikator utama UIT Jawa Bagian Timur &amp; Bali</p>
         <div class="card-arrow">
           Buka Dashboard
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </div>
+      </div>
+
+      <div class="card card-simugi" onclick="openDash('https://ipn-ugraha.github.io/SIMUGI/','Platform Pelatihan & Ujian Operator GI','simugi')">
+        <div class="card-accent"></div>
+        <div class="card-num">07</div>
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+          </svg>
+        </div>
+        <span class="card-tag">Pelatihan · Ujian · GI</span>
+        <h2>Platform Pelatihan<br>&amp; Ujian Operator GI</h2>
+        <p>Simulasi dan ujian kompetensi Operator Gardu Induk · Pembelajaran interaktif berbasis skenario operasi</p>
+        <div class="card-arrow">
+          Buka Platform
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
         </div>
       </div>
@@ -341,7 +367,7 @@ var loader    = document.getElementById('frame-loader');
 var titleEl   = document.getElementById('frame-title');
 var tagEl     = document.getElementById('frame-tag');
 
-var tagLabels = { abo:'ABO', ce:'Common Enemy', ahi:'AHI MTU', tower:'Tower', prot:'Proteksi', perf:'JBM Performance' };
+var tagLabels = { abo:'ABO', ce:'Common Enemy', ahi:'AHI MTU', tower:'Tower', prot:'Proteksi', perf:'JBM Performance', simugi:'Platform Pelatihan GI' };
 
 function openDash(url, title, type) {
   titleEl.textContent = title;
