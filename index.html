@@ -197,6 +197,27 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 .card-termo .card-tag { background:rgba(251,146,60,.10); color:#fb923c; border:1px solid rgba(251,146,60,.2); }
 .card-termo .card-arrow { color: #fb923c; }
 .frame-tag.termo { background:rgba(251,146,60,.10); color:#fb923c; }
+
+.card-aspri::before { background: radial-gradient(ellipse at 0% 0%, rgba(34,211,238,0.08) 0%, transparent 60%); }
+.card-aspri .card-accent { background: #22d3ee; }
+.card-aspri .card-icon { background:rgba(34,211,238,.10); border:1px solid rgba(34,211,238,.2); }
+.card-aspri .card-icon svg { stroke: #22d3ee; }
+.card-aspri .card-tag { background:rgba(34,211,238,.10); color:#22d3ee; border:1px solid rgba(34,211,238,.2); }
+.card-aspri .card-arrow { color: #22d3ee; }
+.frame-tag.aspri { background:rgba(34,211,238,.10); color:#22d3ee; }
+.intranet-badge {
+  display:inline-flex; align-items:center; gap:4px;
+  font-size:9px; font-family:'Syne',sans-serif; font-weight:700;
+  letter-spacing:.8px; text-transform:uppercase;
+  padding:2px 7px; border-radius:100px;
+  background:rgba(255,255,255,.06); color:#4a5a7a;
+  border:1px solid rgba(255,255,255,.1);
+  margin-bottom:8px;
+}
+.intranet-badge::before {
+  content:''; width:5px; height:5px; border-radius:50%;
+  background:#4a5a7a;
+}
 </style>
 </head>
 <body>
@@ -357,6 +378,26 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
         </div>
       </div>
+
+      <div class="card card-aspri" onclick="openDash('http://10.91.220.156:1881/aspri','ASPRI — Monitoring Proteksi, EWARS &amp; DCM','aspri')">
+        <div class="card-accent"></div>
+        <div class="card-num">09</div>
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2"/>
+            <path d="M8 21h8M12 17v4"/>
+            <path d="M7 8l3 3 2-2 3 3"/>
+          </svg>
+        </div>
+        <span class="intranet-badge">Intranet Only</span>
+        <span class="card-tag">ASPRI · Ekosistem</span>
+        <h2>ASPRI</h2>
+        <p>Monitoring proteksi, EWARS &amp; DCM dalam satu ekosistem · Hanya dapat diakses melalui jaringan intranet PLN</p>
+        <div class="card-arrow">
+          Buka Dashboard
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </div>
+      </div>
     </div>
 
     <div class="footer">
@@ -392,7 +433,7 @@ var loader    = document.getElementById('frame-loader');
 var titleEl   = document.getElementById('frame-title');
 var tagEl     = document.getElementById('frame-tag');
 
-var tagLabels = { abo:'ABO', ce:'Common Enemy', ahi:'AHI MTU', tower:'Tower', prot:'Proteksi', perf:'JBM Performance', simugi:'Platform Pelatihan GI', termo:'Termovisi' };
+var tagLabels = { abo:'ABO', ce:'Common Enemy', ahi:'AHI MTU', tower:'Tower', prot:'Proteksi', perf:'JBM Performance', simugi:'Platform Pelatihan GI', termo:'Termovisi', aspri:'ASPRI' };
 
 function openDash(url, title, type) {
   titleEl.textContent = title;
