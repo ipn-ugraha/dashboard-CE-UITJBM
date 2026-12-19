@@ -96,6 +96,30 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 .grid.has-expanded > .panel { display: none !important; }
 .grid.has-expanded > .panel.expanded { display: flex !important; grid-column: 1 / -1 !important; grid-row: 1 / -1 !important; }
 
+/* MENU ATUR LINK */
+.cfg-back { display: none; position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.65); align-items: center; justify-content: center; padding: 16px; }
+.cfg-back.open { display: flex; }
+.cfg-box { width: min(820px, 100%); max-height: 90vh; overflow: auto; background: var(--bar); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+.cfg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.cfg-head h2 { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; }
+.cfg-hint { font-size: 12px; color: var(--text2); line-height: 1.5; margin-bottom: 12px; }
+.cfg-row { display: grid; grid-template-columns: 130px minmax(0,1fr) minmax(0,2fr); gap: 8px; align-items: center; margin-bottom: 8px; }
+.cfg-row.off { opacity: .55; }
+.cfg-n { font-size: 12px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.cfg-row input, .cfg-bak textarea {
+  width: 100%; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.12); border-radius: 8px;
+  color: var(--text); font: inherit; font-size: 12px; padding: 7px 10px; outline: none;
+}
+.cfg-row input:focus, .cfg-bak textarea:focus { border-color: rgba(163,230,53,.6); }
+.cfg-err { grid-column: 2 / -1; font-size: 11px; color: #f0605a; }
+.cfg-err:empty { display: none; }
+.cfg-bak { margin: 10px 0 14px; font-size: 12px; color: var(--text2); }
+.cfg-bak summary { cursor: pointer; margin-bottom: 8px; }
+.cfg-bak textarea { font-family: ui-monospace, monospace; resize: vertical; }
+.cfg-actions-sm { display: flex; gap: 8px; margin-top: 8px; }
+.cfg-actions { display: flex; gap: 8px; align-items: center; }
+@media (max-width: 760px) { .cfg-row { grid-template-columns: 1fr; } .cfg-err { grid-column: 1; } }
+
 /* PETA NAMA TV (A–L) */
 .stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .tvmap {
@@ -149,6 +173,7 @@ body.kiosk .kiosk-exit { display: block; }
     </div>
     <div class="topbar-right">
       <span class="clock" id="clock"></span>
+      <button class="btn" id="cfg-btn" onclick="openCfg()" title="Atur judul dan link tiap tampilan">Atur link</button>
       <button class="btn" onclick="reloadAll()">Refresh semua</button>
       <button class="btn" id="tv-btn" onclick="toggleTV()" title="Tampilkan nama layar TV A–L di atas dinding (tombol T)">Label TV</button>
       <button class="btn" onclick="toggleKiosk()" title="Sembunyikan bar dan judul panel (tombol K)">Kiosk</button>
@@ -159,11 +184,37 @@ body.kiosk .kiosk-exit { display: block; }
   <div class="stage"><div class="grid" id="grid"></div><div class="tvmap" id="tvmap"></div></div>
 
 </div>
+<div class="cfg-back" id="cfg">
+  <div class="cfg-box" role="dialog" aria-modal="true" aria-labelledby="cfg-title">
+    <div class="cfg-head">
+      <h2 id="cfg-title">Atur link tampilan</h2>
+      <button class="icon-btn" aria-label="Tutup" onclick="closeCfg()">✕</button>
+    </div>
+    <p class="cfg-hint" id="cfg-hint"></p>
+    <div id="cfg-rows"></div>
+    <details class="cfg-bak">
+      <summary>Cadangan konfigurasi (ekspor / impor)</summary>
+      <textarea id="cfg-json" rows="5" spellcheck="false" aria-label="Konfigurasi dalam format JSON"></textarea>
+      <div class="cfg-actions-sm">
+        <button class="btn" onclick="cfgExport()">Ekspor dari isian</button>
+        <button class="btn" onclick="cfgImport()">Impor ke isian</button>
+      </div>
+    </details>
+    <div class="cfg-actions">
+      <button class="btn" onclick="cfgReset()">Kembalikan bawaan file</button>
+      <span style="flex:1"></span>
+      <button class="btn" onclick="closeCfg()">Batal</button>
+      <button class="btn active" onclick="cfgSave()">Simpan</button>
+    </div>
+  </div>
+</div>
 <button class="kiosk-exit" id="kiosk-exit" title="Keluar mode kiosk" aria-label="Keluar mode kiosk" onclick="toggleKiosk()">✕</button>
 
 <script>
 /* ============================================================
-   KONFIGURASI — isi alamat link (maksimal 12 tampilan)
+   KONFIGURASI BAWAAN — alamat link (maksimal 12 tampilan)
+   Link juga bisa diisi lewat menu "Atur link" di bar atas. Isian menu
+   disimpan di browser dan menimpa bawaan di bawah ini.
    Preset jumlah 1 / 4 / 5 / 6 / 12 memakai Tampilan 1..N secara berurutan.
    Tampilan ke-N = panel ke-N pada susunan yang dipilih (lihat daftar huruf
    pada SUSUNAN di bawah). Huruf di header panel = TV yang dipakai panel itu.
@@ -171,11 +222,11 @@ body.kiosk .kiosk-exit { display: block; }
    url   : alamat halaman (kosongkan '' jika belum ada)
    ============================================================ */
 var PANELS = [
-  { title: 'Tampilan 1',  url: '' },
-  { title: 'Tampilan 2',  url: '' },
-  { title: 'Tampilan 3',  url: '' },
-  { title: 'Tampilan 4',  url: '' },
-  { title: 'Tampilan 5',  url: '' },
+  { title: 'Grafana IBT 500/150 Jawa Timur', url: 'http://10.6.1.171:3000/d/9VYRTvqGk/daftar-ibt-500-150-jawa-timur?orgId=6&from=1797300027052&to=1797343227052' },
+  { title: 'Meter Gardu X Logic', url: 'https://meter.garduxlogic.com/' },
+  { title: 'Windy Radar Cuaca', url: 'https://www.windy.com/-Weather-radar-radar?radar,-6.301,113.896,9,m:dsiajlj' },
+  { title: 'AHI MTU', url: 'https://ipn-ugraha.github.io/AHIMTUX/' },
+  { title: 'SEL Operations UIT JBM', url: 'https://10.6.199.155/sel.operations/index.html?dashboard=path:;name:user:UIT%20JBM' },
   { title: 'Tampilan 6',  url: '' },
   { title: 'Tampilan 7',  url: '' },
   { title: 'Tampilan 8',  url: '' },
@@ -184,6 +235,33 @@ var PANELS = [
   { title: 'Tampilan 11', url: '' },
   { title: 'Tampilan 12', url: '' }
 ];
+
+var DEFAULT_PANELS = PANELS.map(function (p) { return { title: p.title, url: p.url }; });
+var STORE_KEY = 'posko_panels';
+
+function normUrl(v) {
+  v = String(v || '').trim();
+  if (!v) return { url: '' };
+  if (/\s/.test(v)) return { url: '', err: 'Alamat tidak boleh mengandung spasi.' };
+  if (/^(javascript|data|vbscript|file|blob):/i.test(v)) return { url: '', err: 'Alamat tidak diizinkan. Gunakan http:// atau https://' };
+  if (/^https?:\/\//i.test(v)) return { url: v };
+  if (/^\.{0,2}\//.test(v) || /^[\w\-]+\.html?([?#].*)?$/i.test(v)) return { url: v };
+  return { url: 'https://' + v };
+}
+
+(function () {
+  try {
+    var a = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (Array.isArray(a)) {
+      for (var i = 0; i < 12; i++) {
+        if (a[i] && typeof a[i] === 'object') {
+          var r = normUrl(a[i].url);
+          PANELS[i] = { title: String(a[i].title || ('Tampilan ' + (i + 1))).slice(0, 60), url: r.err ? '' : r.url };
+        }
+      }
+    }
+  } catch (e) {}
+})();
 
 /* Auto refresh panel yang tampil (menit). 0 = nonaktif */
 var AUTO_REFRESH_MINUTES = 0;
@@ -280,18 +358,14 @@ var ICON = {
 
 var grid = document.getElementById('grid');
 var els = [];
-var cnt = 4, vIdx = 0, ex = -1;
+var cnt = 5, vIdx = 0, ex = -1;
 
 function qs(name) {
   var m = new RegExp('[?&]' + name + '=([^&]*)').exec(location.search);
   return m ? decodeURIComponent(m[1]) : null;
 }
 
-/* Pilihan awal: parameter URL > pilihan terakhir (localStorage) > default */
-try {
-  var saved = JSON.parse(localStorage.getItem('posko_layout') || 'null');
-  if (saved && LAYOUTS[saved.n] && LAYOUTS[saved.n][saved.v]) { cnt = saved.n; vIdx = saved.v; }
-} catch (e) {}
+/* Tampilan awal: 5 tampilan. Ubah lewat parameter URL, mis. ?n=6 atau ?n=4&v=2 */
 var qn = parseInt(qs('n'), 10), qv = parseInt(qs('v'), 10);
 if (LAYOUTS[qn]) {
   cnt = qn; vIdx = 0;
@@ -354,7 +428,7 @@ function buildPanels() {
         });
       } else {
         o.ext.style.display = 'none';
-        o.overlay.innerHTML = ICON.link + '<p>Link belum diatur.<br>Isi <code>PANELS[' + i + '].url</code> di file ini.</p>';
+        o.overlay.innerHTML = ICON.link + '<p>Link belum diatur.<br>Klik <code>Atur link</code> di bar atas.</p>';
       }
       panel.querySelector('[data-act="reload"]').onclick = function () { reload(o); };
       o.expandBtn.onclick = function () { toggleExpand(i); };
@@ -440,7 +514,6 @@ function renderControls() {
 
 function setLayout(n, v) {
   cnt = n; vIdx = v; ex = -1;
-  try { localStorage.setItem('posko_layout', JSON.stringify({ n: n, v: v })); } catch (e) {}
   applyLayout();
   renderControls();
 }
@@ -468,7 +541,133 @@ function goFull() {
   } catch (e) { alert(msg); }
 }
 
+var cfgPrev = null;
+
+function letterOf(i) {
+  var cur = LAYOUTS[cnt][vIdx];
+  return (i < cur.t.length && cur.t[i]) ? cur.t[i] : '';
+}
+
+function openCfg() {
+  var rows = document.getElementById('cfg-rows');
+  rows.innerHTML = '';
+  document.getElementById('cfg-hint').textContent =
+    'Susunan saat ini: ' + cnt + ' tampilan. Tampilan yang tidak dipakai susunan ini tampak redup, tetapi tetap bisa diisi. ' +
+    'Alamat tanpa http:// atau https:// otomatis diberi https://. Pengaturan disimpan di browser ini.';
+  for (var i = 0; i < 12; i++) {
+    var l = letterOf(i);
+    var row = document.createElement('div');
+    row.className = 'cfg-row' + (l ? '' : ' off');
+    var lab = document.createElement('div');
+    lab.className = 'cfg-n';
+    lab.textContent = 'Tampilan ' + (i + 1);
+    if (l) {
+      var sp = document.createElement('span');
+      sp.className = 'tvs';
+      sp.textContent = l;
+      lab.appendChild(sp);
+    }
+    var t = document.createElement('input');
+    t.type = 'text'; t.className = 'cfg-title'; t.maxLength = 60; t.placeholder = 'Judul';
+    t.value = PANELS[i].title || '';
+    t.setAttribute('aria-label', 'Judul Tampilan ' + (i + 1));
+    var u = document.createElement('input');
+    u.type = 'text'; u.className = 'cfg-url'; u.placeholder = 'https://…'; u.spellcheck = false;
+    u.value = PANELS[i].url || '';
+    u.setAttribute('inputmode', 'url');
+    u.setAttribute('autocomplete', 'off');
+    u.setAttribute('aria-label', 'Alamat Tampilan ' + (i + 1));
+    var er = document.createElement('div');
+    er.className = 'cfg-err';
+    u.addEventListener('input', (function (er) { return function () { er.textContent = ''; }; })(er));
+    row.appendChild(lab); row.appendChild(t); row.appendChild(u); row.appendChild(er);
+    rows.appendChild(row);
+  }
+  document.getElementById('cfg-json').value = '';
+  cfgPrev = document.activeElement;
+  document.getElementById('cfg').classList.add('open');
+  var first = rows.querySelector('input');
+  if (first) first.focus();
+}
+
+function closeCfg() {
+  document.getElementById('cfg').classList.remove('open');
+  if (cfgPrev && cfgPrev.focus) cfgPrev.focus();
+}
+
+function readCfg() {
+  var rows = document.querySelectorAll('#cfg-rows .cfg-row');
+  var list = [], ok = true, firstBad = null;
+  Array.prototype.forEach.call(rows, function (row, i) {
+    var t = row.querySelector('.cfg-title'), u = row.querySelector('.cfg-url'), er = row.querySelector('.cfg-err');
+    var r = normUrl(u.value);
+    er.textContent = r.err || '';
+    if (r.err) { ok = false; if (!firstBad) firstBad = u; }
+    list.push({ title: (t.value.trim() || ('Tampilan ' + (i + 1))).slice(0, 60), url: r.url });
+  });
+  if (firstBad) firstBad.focus();
+  return { ok: ok, list: list };
+}
+
+function cfgSave() {
+  var f = readCfg();
+  if (!f.ok) return;
+  PANELS = f.list;
+  var saved = true;
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(PANELS)); } catch (e) { saved = false; }
+  closeCfg();
+  ex = -1;
+  buildPanels();
+  applyLayout();
+  if (!saved) alert('Pengaturan tidak bisa disimpan di browser ini (mode privat?). Dipakai sampai halaman ditutup.');
+}
+
+function cfgReset() {
+  if (!confirm('Kembalikan semua judul dan link ke bawaan file?')) return;
+  try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+  PANELS = DEFAULT_PANELS.map(function (p) { return { title: p.title, url: p.url }; });
+  ex = -1;
+  buildPanels();
+  applyLayout();
+  openCfg();
+}
+
+function cfgExport() {
+  var arr = [];
+  Array.prototype.forEach.call(document.querySelectorAll('#cfg-rows .cfg-row'), function (row) {
+    arr.push({ title: row.querySelector('.cfg-title').value, url: row.querySelector('.cfg-url').value });
+  });
+  var box = document.getElementById('cfg-json');
+  box.value = JSON.stringify(arr);
+  box.select();
+  try { if (navigator.clipboard) navigator.clipboard.writeText(box.value).catch(function () {}); } catch (e) {}
+}
+
+function cfgImport() {
+  var box = document.getElementById('cfg-json');
+  var arr;
+  try { arr = JSON.parse(box.value); } catch (e) { arr = null; }
+  if (!Array.isArray(arr)) { alert('Format JSON tidak sesuai. Tempel hasil ekspor di kotak ini.'); return; }
+  Array.prototype.forEach.call(document.querySelectorAll('#cfg-rows .cfg-row'), function (row, i) {
+    if (arr[i] && typeof arr[i] === 'object') {
+      row.querySelector('.cfg-title').value = String(arr[i].title || '').slice(0, 60);
+      row.querySelector('.cfg-url').value = String(arr[i].url || '');
+      row.querySelector('.cfg-err').textContent = '';
+    }
+  });
+}
+
+document.getElementById('cfg').addEventListener('mousedown', function (e) {
+  if (e.target === this) closeCfg();
+});
+
 document.addEventListener('keydown', function (e) {
+  var tg = e.target && e.target.tagName;
+  if (document.getElementById('cfg').classList.contains('open')) {
+    if (e.key === 'Escape') closeCfg();
+    return;
+  }
+  if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return;
   if (e.key === 'Escape' && ex >= 0) { ex = -1; applyLayout(); }
   if ((e.key === 'k' || e.key === 'K') && !e.ctrlKey && !e.metaKey && !e.altKey) toggleKiosk();
   if ((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey && !e.altKey) toggleTV();
