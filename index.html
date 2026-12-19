@@ -218,6 +218,19 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   content:''; width:5px; height:5px; border-radius:50%;
   background:#4a5a7a;
 }
+
+.card-posko::before { background: radial-gradient(ellipse at 0% 0%, rgba(163,230,53,0.08) 0%, transparent 60%); }
+.card-posko .card-accent { background: #a3e635; }
+.card-posko .card-icon { background:rgba(163,230,53,.10); border:1px solid rgba(163,230,53,.2); }
+.card-posko .card-icon svg { stroke: #a3e635; }
+.card-posko .card-tag { background:rgba(163,230,53,.10); color:#a3e635; border:1px solid rgba(163,230,53,.2); }
+.card-posko .card-arrow { color: #a3e635; }
+.frame-tag.posko { background:rgba(163,230,53,.10); color:#a3e635; }
+.card-soon { cursor: default; }
+.card-soon:hover { transform: none; }
+.card-soon .card-arrow { opacity: .45; }
+.card-soon:hover .card-arrow { gap: 6px; }
+.card-soon:hover .card-arrow svg { transform: none; }
 </style>
 </head>
 <body>
@@ -398,6 +411,24 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
         </div>
       </div>
+
+      <div class="card card-posko" onclick="openDash('index3.html','View Posko','posko')">
+        <div class="card-accent"></div>
+        <div class="card-num">10</div>
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </div>
+        <span class="card-tag">Posko · View</span>
+        <h2>View<br>Posko</h2>
+        <p>Tampilan pemantauan posko di video wall · 1 sampai 12 halaman monitoring dalam satu layar</p>
+        <div class="card-arrow">
+          Buka Dashboard
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </div>
+      </div>
     </div>
 
     <div class="footer">
@@ -422,7 +453,7 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
     <div class="spinner"></div>
     <p>Memuat dashboard...</p>
   </div>
-  <iframe id="dash-frame" title="Dashboard"></iframe>
+  <iframe id="dash-frame" title="Dashboard" allowfullscreen allow="fullscreen"></iframe>
 </div>
 
 <script>
@@ -433,7 +464,7 @@ var loader    = document.getElementById('frame-loader');
 var titleEl   = document.getElementById('frame-title');
 var tagEl     = document.getElementById('frame-tag');
 
-var tagLabels = { abo:'ABO', ce:'Common Enemy', ahi:'AHI MTU', tower:'Tower', prot:'Proteksi', perf:'JBM Performance', simugi:'Platform Pelatihan GI', termo:'Termovisi', aspri:'ASPRI' };
+var tagLabels = { abo:'ABO', ce:'Common Enemy', ahi:'AHI MTU', tower:'Tower', prot:'Proteksi', perf:'JBM Performance', simugi:'Platform Pelatihan GI', termo:'Termovisi', aspri:'ASPRI', posko:'View Posko' };
 
 function openDash(url, title, type) {
   titleEl.textContent = title;
