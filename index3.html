@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>View Posko — UIT JBM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #080c14; --bar: #0d1420; --surface: #111927; --border: rgba(255,255,255,0.08);
+  --text: #f0f4ff; --text2: #7a8aaa; --text3: #4a5a7a; --lime: #a3e635; --amber: #f5c842;
+}
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; overflow: hidden; }
+.app { display: flex; flex-direction: column; height: 100%; }
+
+/* TOP BAR */
+.topbar {
+  min-height: 48px; flex-shrink: 0; background: var(--bar); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  padding: 6px 14px; gap: 8px 18px;
+}
+.topbar-left, .topbar-mid, .topbar-right { display: flex; align-items: center; gap: 10px; }
+.topbar-mid { gap: 18px; flex-wrap: wrap; }
+.topbar h1 { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: .3px; white-space: nowrap; }
+.tag {
+  font-family: 'Syne', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: .8px;
+  padding: 2px 8px; border-radius: 100px; background: rgba(163,230,53,.10); color: var(--lime); white-space: nowrap;
+}
+.grp { display: flex; align-items: center; gap: 8px; }
+.lbl { font-size: 11px; color: var(--text3); letter-spacing: .4px; }
+.row { display: flex; gap: 4px; align-items: center; }
+.clock { font-size: 11px; color: var(--text3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 5px 11px; border-radius: 8px;
+  border: 1px solid rgba(255,255,255,.1); background: transparent; color: var(--text2);
+  font-size: 12px; font-family: inherit; cursor: pointer; transition: all .15s; white-space: nowrap;
+}
+.btn:hover { background: rgba(255,255,255,.06); color: var(--text); }
+.btn svg { width: 13px; height: 13px; }
+.btn.active { background: rgba(163,230,53,.12); color: var(--lime); border-color: rgba(163,230,53,.35); }
+.btn.num { min-width: 34px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.vbtn {
+  padding: 3px; border-radius: 7px; border: 1px solid rgba(255,255,255,.1); background: transparent; cursor: pointer; transition: all .15s;
+}
+.vbtn:hover { background: rgba(255,255,255,.06); }
+.vbtn.active { border-color: rgba(163,230,53,.5); background: rgba(163,230,53,.10); }
+.mini { position: relative; width: 38px; height: 28px; background: rgba(255,255,255,.05); border-radius: 2px; overflow: hidden; }
+.mini i { position: absolute; box-sizing: border-box; border: 1.5px solid var(--bar); background: rgba(163,230,53,.40); }
+.mini i:first-child { background: rgba(163,230,53,.85); }
+
+/* GRID — 4 kolom × 3 baris, mengikuti susunan video wall */
+.grid {
+  flex: 1; min-height: 0; padding: 8px; gap: 8px; display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+.panel {
+  position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+}
+.panel-head {
+  height: 34px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 8px 0 12px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,.02); gap: 8px;
+}
+.panel-title { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; font-weight: 500; }
+.panel-title .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text3); flex-shrink: 0; }
+.dot.loading { background: var(--amber); animation: pulse 1s infinite; }
+.dot.ok { background: var(--lime); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+.panel-actions { display: flex; gap: 2px; flex-shrink: 0; }
+.icon-btn {
+  width: 26px; height: 26px; border-radius: 6px; border: none; background: transparent; color: var(--text3);
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: all .15s; text-decoration: none;
+}
+.icon-btn:hover { background: rgba(255,255,255,.08); color: var(--text); }
+.icon-btn svg { width: 14px; height: 14px; }
+.panel-body { position: relative; flex: 1; min-height: 0; background: #0a0f1a; }
+.panel-body iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: none; background: #fff; }
+.overlay {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; text-align: center; padding: 16px; background: #0a0f1a; transition: opacity .3s;
+}
+.overlay.hidden { opacity: 0; pointer-events: none; }
+.overlay p { font-size: 12px; color: var(--text3); line-height: 1.5; max-width: 260px; }
+.overlay .ph-icon { width: 34px; height: 34px; stroke: var(--text3); }
+.overlay code { font-size: 11px; color: var(--lime); background: rgba(163,230,53,.08); padding: 2px 6px; border-radius: 4px; }
+.spinner { width: 24px; height: 24px; border: 2px solid rgba(255,255,255,.1); border-top-color: var(--lime); border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* PANEL DIPERBESAR */
+.grid.has-expanded > .panel { display: none !important; }
+.grid.has-expanded > .panel.expanded { display: flex !important; grid-column: 1 / -1 !important; grid-row: 1 / -1 !important; }
+
+/* PETA NAMA TV (A–L) */
+.stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tvmap {
+  display: none; position: absolute; inset: 0; z-index: 30; pointer-events: none; padding: 8px; gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+body.show-tv .tvmap { display: grid; }
+body.kiosk .tvmap { padding: 0; gap: 2px; }
+.tvmap > div {
+  display: flex; align-items: center; justify-content: center; border: 2px dashed rgba(163,230,53,.75); border-radius: 6px;
+  font-family: 'Syne', sans-serif; font-size: clamp(28px, 6vw, 120px); font-weight: 800; color: var(--lime);
+}
+.tvmap > div span { background: rgba(8,12,20,.72); padding: .05em .35em; border-radius: 8px; }
+.tvs { font-size: 10px; letter-spacing: .6px; font-weight: 500; color: var(--lime); background: rgba(163,230,53,.10); padding: 1px 6px; border-radius: 100px; white-space: nowrap; }
+
+/* MODE KIOSK — seluruh dinding hanya berisi panel */
+body.kiosk .topbar { display: none; }
+body.kiosk .panel-head { display: none; }
+body.kiosk .grid { padding: 0; gap: 2px; }
+body.kiosk .panel { border-radius: 0; border: none; }
+.kiosk-exit {
+  display: none; position: fixed; top: 0; right: 0; z-index: 50; width: 44px; height: 44px; border: none;
+  background: rgba(13,20,32,.85); color: var(--text); font-size: 18px; cursor: pointer; opacity: 0; transition: opacity .2s;
+  border-bottom-left-radius: 12px;
+}
+.kiosk-exit:hover { opacity: 1; }
+body.kiosk .kiosk-exit { display: block; }
+
+@media (max-width: 760px) {
+  html, body { overflow: auto; }
+  .app { height: auto; min-height: 100%; }
+  .grid { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: 70vh; }
+  .panel { grid-column: auto !important; grid-row: auto !important; }
+  .clock, .grp.var-grp { display: none; }
+  .stage { flex: none; display: block; }
+  .tvmap { display: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar" id="topbar">
+    <div class="topbar-left">
+      <h1>View Posko</h1>
+      <span class="tag" id="tag-count"></span>
+    </div>
+    <div class="topbar-mid">
+      <div class="grp"><span class="lbl">Jumlah tampilan</span><div class="row" id="cnt-btns"></div></div>
+      <div class="grp var-grp"><span class="lbl">Susunan</span><div class="row" id="var-btns"></div></div>
+    </div>
+    <div class="topbar-right">
+      <span class="clock" id="clock"></span>
+      <button class="btn" onclick="reloadAll()">Refresh semua</button>
+      <button class="btn" id="tv-btn" onclick="toggleTV()" title="Tampilkan nama layar TV A–L di atas dinding (tombol T)">Label TV</button>
+      <button class="btn" onclick="toggleKiosk()" title="Sembunyikan bar dan judul panel (tombol K)">Kiosk</button>
+      <button class="btn" onclick="goFull()" title="Layar penuh (atau tekan F11)">Layar penuh</button>
+    </div>
+  </div>
+
+  <div class="stage"><div class="grid" id="grid"></div><div class="tvmap" id="tvmap"></div></div>
+
+</div>
+<button class="kiosk-exit" id="kiosk-exit" title="Keluar mode kiosk" aria-label="Keluar mode kiosk" onclick="toggleKiosk()">✕</button>
+
+<script>
+/* ============================================================
+   KONFIGURASI — isi alamat link (maksimal 12 tampilan)
+   Preset jumlah 1 / 4 / 5 / 6 / 12 memakai Tampilan 1..N secara berurutan.
+   Tampilan ke-N = panel ke-N pada susunan yang dipilih (lihat daftar huruf
+   pada SUSUNAN di bawah). Huruf di header panel = TV yang dipakai panel itu.
+   title : nama yang tampil di header panel
+   url   : alamat halaman (kosongkan '' jika belum ada)
+   ============================================================ */
+var PANELS = [
+  { title: 'Tampilan 1',  url: '' },
+  { title: 'Tampilan 2',  url: '' },
+  { title: 'Tampilan 3',  url: '' },
+  { title: 'Tampilan 4',  url: '' },
+  { title: 'Tampilan 5',  url: '' },
+  { title: 'Tampilan 6',  url: '' },
+  { title: 'Tampilan 7',  url: '' },
+  { title: 'Tampilan 8',  url: '' },
+  { title: 'Tampilan 9',  url: '' },
+  { title: 'Tampilan 10', url: '' },
+  { title: 'Tampilan 11', url: '' },
+  { title: 'Tampilan 12', url: '' }
+];
+
+/* Auto refresh panel yang tampil (menit). 0 = nonaktif */
+var AUTO_REFRESH_MINUTES = 0;
+
+/* ============================================================
+   SUSUNAN — tiap TV punya nama huruf (dibaca kiri ke kanan, atas ke bawah):
+        A B C D
+        E F G H
+        I J K L
+   Tiap panel ditulis sebagai huruf TV yang dipakainya, mis. 'ABEF'.
+   Urutan isi 't' = Tampilan 1, 2, 3, ... Panel harus berbentuk persegi
+   panjang. Peringatan salah tulis muncul di Console browser (F12).
+   ============================================================ */
+var LAYOUTS = {
+  1: [
+    { n: 'Satu layar penuh', t: ['ABCDEFGHIJKL'] }
+  ],
+  4: [
+    { n: '2 besar + 2 lebar',   t: ['ABEF', 'CDGH', 'IJ', 'KL'] },
+    { n: '1 utama + 3 samping', t: ['ABCEFGIJK', 'D', 'H', 'L'] },
+    { n: '4 kolom tegak',       t: ['AEI', 'BFJ', 'CGK', 'DHL'] }
+  ],
+  5: [
+    { n: '2 lebar atas + 2 tegak + 1 besar', t: ['AB', 'CD', 'EI', 'FJ', 'GHKL'] }
+  ],
+  6: [
+    { n: '2 lebar atas + 2 kecil + 1 tegak + 1 besar', t: ['AB', 'CD', 'E', 'I', 'FJ', 'GHKL'] }
+  ],
+  12: [
+    { n: '12 panel (1 TV per tampilan)', t: ['A','B','C','D','E','F','G','H','I','J','K','L'] }
+  ]
+};
+
+var TV_LETTERS = 'ABCDEFGHIJKL';
+
+function toRect(str) {
+  var idx = [];
+  String(str).toUpperCase().split('').forEach(function (ch) {
+    var k = TV_LETTERS.indexOf(ch);
+    if (k >= 0 && idx.indexOf(k) < 0) idx.push(k);
+  });
+  if (!idx.length) return null;
+  var x0 = 9, y0 = 9, x1 = -1, y1 = -1;
+  idx.forEach(function (k) {
+    var x = k % 4, y = Math.floor(k / 4);
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+  });
+  var w = x1 - x0 + 1, h = y1 - y0 + 1;
+  return {
+    r: [x0, y0, w, h],
+    solid: idx.length === w * h,
+    letters: idx.slice().sort(function (a, b) { return a - b; }).map(function (k) { return TV_LETTERS.charAt(k); }).join('')
+  };
+}
+
+function compileLayouts() {
+  Object.keys(LAYOUTS).forEach(function (n) {
+    LAYOUTS[n].forEach(function (lay, vi) {
+      var used = {}, name = n + ' tampilan, susunan ' + (vi + 1);
+      lay.r = [];
+      lay.t = lay.t.map(function (s, i) {
+        var q = toRect(s);
+        if (!q) {
+          console.warn('[View Posko] ' + name + ', Tampilan ' + (i + 1) + ': tidak ada huruf layar yang valid (A-L).');
+          lay.r.push(null);
+          return '';
+        }
+        if (!q.solid) console.warn('[View Posko] ' + name + ', Tampilan ' + (i + 1) + ' ("' + s + '"): layar-layarnya tidak membentuk persegi panjang.');
+        q.letters.split('').forEach(function (ch) {
+          if (used[ch]) console.warn('[View Posko] ' + name + ': layar ' + ch + ' dipakai lebih dari satu tampilan.');
+          used[ch] = 1;
+        });
+        lay.r.push(q.r);
+        return q.letters;
+      });
+      var missing = TV_LETTERS.split('').filter(function (ch) { return !used[ch]; });
+      if (missing.length) console.warn('[View Posko] ' + name + ': layar ' + missing.join(' ') + ' tidak dipakai.');
+    });
+  });
+}
+compileLayouts();
+
+/* ============================================================ */
+var ICON = {
+  reload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
+  ext:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
+  expand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>',
+  shrink: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>',
+  link:   '<svg class="ph-icon" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>'
+};
+
+var grid = document.getElementById('grid');
+var els = [];
+var cnt = 4, vIdx = 0, ex = -1;
+
+function qs(name) {
+  var m = new RegExp('[?&]' + name + '=([^&]*)').exec(location.search);
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+/* Pilihan awal: parameter URL > pilihan terakhir (localStorage) > default */
+try {
+  var saved = JSON.parse(localStorage.getItem('posko_layout') || 'null');
+  if (saved && LAYOUTS[saved.n] && LAYOUTS[saved.n][saved.v]) { cnt = saved.n; vIdx = saved.v; }
+} catch (e) {}
+var qn = parseInt(qs('n'), 10), qv = parseInt(qs('v'), 10);
+if (LAYOUTS[qn]) {
+  cnt = qn; vIdx = 0;
+  if (qv >= 1 && LAYOUTS[qn][qv - 1]) vIdx = qv - 1;
+}
+if (qs('kiosk') === '1') document.body.classList.add('kiosk');
+if (qs('tv') === '1') { document.body.classList.add('show-tv'); document.getElementById('tv-btn').classList.add('active'); }
+(function () {
+  var tm = document.getElementById('tvmap');
+  for (var i = 0; i < 12; i++) {
+    var d = document.createElement('div'), sp = document.createElement('span');
+    sp.textContent = TV_LETTERS.charAt(i);
+    d.appendChild(sp);
+    tm.appendChild(d);
+  }
+})();
+
+function buildPanels() {
+  grid.innerHTML = '';
+  els = [];
+  for (var i = 0; i < 12; i++) {
+    (function (i) {
+      var p = PANELS[i] || {};
+      var has = !!(p.url && p.url.trim());
+      var panel = document.createElement('div');
+      panel.className = 'panel';
+      panel.style.display = 'none';
+      panel.innerHTML =
+        '<div class="panel-head">' +
+          '<div class="panel-title"><span class="dot"></span><span class="name"></span><span class="tvs"></span></div>' +
+          '<div class="panel-actions">' +
+            '<button class="icon-btn" data-act="reload" title="Muat ulang">' + ICON.reload + '</button>' +
+            '<a class="icon-btn" data-act="ext" title="Buka di tab baru" target="_blank" rel="noopener">' + ICON.ext + '</a>' +
+            '<button class="icon-btn" data-act="expand" title="Perbesar">' + ICON.expand + '</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="panel-body">' +
+          (has ? '<iframe title=""></iframe>' : '') +
+          '<div class="overlay"></div>' +
+        '</div>';
+      panel.querySelector('.name').textContent = p.title || ('Tampilan ' + (i + 1));
+
+      var o = {
+        panel: panel, has: has, url: has ? p.url.trim() : '', loaded: false,
+        dot: panel.querySelector('.dot'),
+        tvs: panel.querySelector('.tvs'),
+        frame: panel.querySelector('iframe'),
+        overlay: panel.querySelector('.overlay'),
+        ext: panel.querySelector('[data-act="ext"]'),
+        expandBtn: panel.querySelector('[data-act="expand"]')
+      };
+      if (has) {
+        o.ext.href = o.url;
+        o.dot.className = 'dot';
+        o.overlay.innerHTML = '<div class="spinner"></div><p>Memuat…</p>';
+        o.frame.addEventListener('load', function () {
+          if (!o.frame.getAttribute('src') || o.frame.getAttribute('src') === 'about:blank') return;
+          o.overlay.classList.add('hidden');
+          o.dot.className = 'dot ok';
+        });
+      } else {
+        o.ext.style.display = 'none';
+        o.overlay.innerHTML = ICON.link + '<p>Link belum diatur.<br>Isi <code>PANELS[' + i + '].url</code> di file ini.</p>';
+      }
+      panel.querySelector('[data-act="reload"]').onclick = function () { reload(o); };
+      o.expandBtn.onclick = function () { toggleExpand(i); };
+      grid.appendChild(panel);
+      els.push(o);
+    })(i);
+  }
+}
+
+function load(o) {
+  if (!o.has) return;
+  o.loaded = true;
+  o.dot.className = 'dot loading';
+  o.overlay.innerHTML = '<div class="spinner"></div><p>Memuat…</p>';
+  o.overlay.classList.remove('hidden');
+  o.frame.src = o.url;
+}
+function reload(o) {
+  if (!o.has || !o.loaded) return;
+  o.frame.src = 'about:blank';
+  setTimeout(function () { load(o); }, 60);
+}
+function reloadAll() { els.forEach(function (o) { if (o.panel.style.display !== 'none') reload(o); }); }
+
+function applyLayout() {
+  var cur = LAYOUTS[cnt][vIdx];
+  var lay = cur.r;
+  els.forEach(function (o, i) {
+    if (i < lay.length && lay[i]) {
+      var r = lay[i];
+      o.tvs.textContent = cur.t[i];
+      o.panel.style.display = 'flex';
+      o.panel.style.gridColumn = (r[0] + 1) + ' / span ' + r[2];
+      o.panel.style.gridRow = (r[1] + 1) + ' / span ' + r[3];
+      if (!o.loaded) load(o);
+    } else {
+      o.panel.style.display = 'none';
+    }
+    var on = (ex === i);
+    o.panel.classList.toggle('expanded', on);
+    o.expandBtn.innerHTML = on ? ICON.shrink : ICON.expand;
+    o.expandBtn.title = on ? 'Kecilkan (Esc)' : 'Perbesar';
+  });
+  grid.classList.toggle('has-expanded', ex >= 0);
+  document.getElementById('tag-count').textContent = cnt + ' TAMPILAN';
+}
+
+function renderControls() {
+  var cb = document.getElementById('cnt-btns');
+  cb.innerHTML = '';
+  Object.keys(LAYOUTS).forEach(function (k) {
+    var n = parseInt(k, 10);
+    var b = document.createElement('button');
+    b.className = 'btn num' + (n === cnt ? ' active' : '');
+    b.textContent = n;
+    b.title = n + ' tampilan';
+    b.onclick = function () { setLayout(n, 0); };
+    cb.appendChild(b);
+  });
+  var vb = document.getElementById('var-btns');
+  vb.innerHTML = '';
+  LAYOUTS[cnt].forEach(function (lay, vi) {
+    var b = document.createElement('button');
+    b.className = 'vbtn' + (vi === vIdx ? ' active' : '');
+    b.title = lay.n + '\n' + lay.t.map(function (s, i) { return (i + 1) + ': ' + s; }).join(' · ');
+    b.setAttribute('aria-label', lay.n);
+    var mini = document.createElement('div');
+    mini.className = 'mini';
+    lay.r.forEach(function (r) {
+      if (!r) return;
+      var c = document.createElement('i');
+      c.style.left = (r[0] / 4 * 100) + '%';
+      c.style.top = (r[1] / 3 * 100) + '%';
+      c.style.width = (r[2] / 4 * 100) + '%';
+      c.style.height = (r[3] / 3 * 100) + '%';
+      mini.appendChild(c);
+    });
+    b.appendChild(mini);
+    b.onclick = function () { setLayout(cnt, vi); };
+    vb.appendChild(b);
+  });
+}
+
+function setLayout(n, v) {
+  cnt = n; vIdx = v; ex = -1;
+  try { localStorage.setItem('posko_layout', JSON.stringify({ n: n, v: v })); } catch (e) {}
+  applyLayout();
+  renderControls();
+}
+
+function toggleExpand(i) {
+  ex = (ex === i) ? -1 : i;
+  applyLayout();
+}
+
+function toggleKiosk() { document.body.classList.toggle('kiosk'); }
+
+function toggleTV() {
+  var on = document.body.classList.toggle('show-tv');
+  document.getElementById('tv-btn').classList.toggle('active', on);
+}
+
+function goFull() {
+  var el = document.documentElement;
+  var f = el.requestFullscreen || el.webkitRequestFullscreen;
+  var msg = 'Layar penuh tidak tersedia di sini. Tekan F11 pada browser.';
+  if (!f) { alert(msg); return; }
+  try {
+    var p = f.call(el);
+    if (p && p.catch) p.catch(function () { alert(msg); });
+  } catch (e) { alert(msg); }
+}
+
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && ex >= 0) { ex = -1; applyLayout(); }
+  if ((e.key === 'k' || e.key === 'K') && !e.ctrlKey && !e.metaKey && !e.altKey) toggleKiosk();
+  if ((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey && !e.altKey) toggleTV();
+});
+
+function tick() {
+  var d = new Date();
+  document.getElementById('clock').textContent =
+    d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' +
+    d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+tick(); setInterval(tick, 1000);
+
+if (AUTO_REFRESH_MINUTES > 0) setInterval(reloadAll, AUTO_REFRESH_MINUTES * 60 * 1000);
+
+buildPanels();
+applyLayout();
+renderControls();
+</script>
+</body>
+</html>
