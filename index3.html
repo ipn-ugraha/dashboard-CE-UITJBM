@@ -243,7 +243,7 @@ var PANELS = [
   { title: 'Tampilan 12', url: '' }
 ];
 
-var DEFAULT_PANELS = PANELS.map(function (p) { return { title: p.title, url: p.url, zoom: 100 }; });
+var DEFAULT_PANELS = PANELS.map(function (p) { return { title: p.title, url: p.url, zoom: 'auto1366' }; });
 var STORE_KEY = 'posko_panels';
 
 function normZoom(z) {
@@ -271,7 +271,7 @@ function normUrl(v) {
       for (var i = 0; i < 12; i++) {
         if (a[i] && typeof a[i] === 'object') {
           var r = normUrl(a[i].url);
-          PANELS[i] = { title: String(a[i].title || ('Tampilan ' + (i + 1))).slice(0, 60), url: r.err ? '' : r.url, zoom: normZoom(a[i].zoom) };
+          PANELS[i] = { title: String(a[i].title || ('Tampilan ' + (i + 1))).slice(0, 60), url: r.err ? '' : r.url, zoom: normZoom(a[i].zoom == null ? 'auto' : a[i].zoom) };
         }
       }
     }
@@ -419,7 +419,8 @@ function applyZoom(o) {
       o.frame.style.transform = z === 1 ? '' : 'scale(' + z + ')';
     }
   }
-  if (o.zv) o.zv.textContent = auto ? 'Auto ' + effZoom(o) + '%' : o.zoom + '%';
+  if (o.zv) o.zv.textContent = auto ? effZoom(o) + '%' : o.zoom + '%';
+  if (o.za) o.za.style.color = auto ? 'var(--lime)' : '';
 }
 
 function buildPanels() {
@@ -436,7 +437,7 @@ function buildPanels() {
         '<div class="panel-head">' +
           '<div class="panel-title"><span class="dot"></span><span class="name"></span><span class="tvs"></span></div>' +
           '<div class="panel-actions">' +
-            '<span class="zoom"><button class="icon-btn" data-act="zout" title="Perkecil (zoom out)">−</button><button class="zv" data-act="zreset" title="Klik: kembali 100%. Mode Auto: isi auto di Atur link">100%</button><button class="icon-btn" data-act="zin" title="Perbesar (zoom in)">+</button></span>' +
+            '<span class="zoom"><button class="icon-btn" data-act="zout" title="Perkecil (zoom out)">−</button><button class="zv" data-act="zreset" title="Klik: kembali 100%. Mode Auto: isi auto di Atur link">100%</button><button class="icon-btn" data-act="zin" title="Perbesar (zoom in)">+</button><button class="zv zauto" data-act="zauto" title="Auto: pas selebar panel (klik lagi untuk 100%)">Auto</button></span>' +
             '<button class="icon-btn" data-act="reload" title="Muat ulang">' + ICON.reload + '</button>' +
             '<a class="icon-btn" data-act="ext" title="Buka di tab baru" target="_blank" rel="noopener">' + ICON.ext + '</a>' +
             '<button class="icon-btn" data-act="expand" title="Perbesar">' + ICON.expand + '</button>' +
@@ -470,9 +471,10 @@ function buildPanels() {
         o.ext.style.display = 'none';
         o.overlay.innerHTML = ICON.link + '<p>Link belum diatur.<br>Klik <code>Atur link</code> di bar atas.</p>';
       }
-      o.zoom = normZoom(p.zoom);
+      o.zoom = normZoom(p.zoom == null ? 'auto' : p.zoom);
       o.zv = panel.querySelector('.zv');
       o.body = panel.querySelector('.panel-body');
+      o.za = panel.querySelector('[data-act="zauto"]');
       function setZ(z) {
         o.zoom = normZoom(z);
         applyZoom(o);
@@ -486,6 +488,8 @@ function buildPanels() {
       panel.querySelector('[data-act="zin"]').onclick = function () { stepZ(1); };
       panel.querySelector('[data-act="zout"]').onclick = function () { stepZ(-1); };
       o.zv.onclick = function () { setZ(100); };
+      var za = panel.querySelector('[data-act="zauto"]');
+      za.onclick = function () { setZ(typeof o.zoom === 'string' ? 100 : 'auto1366'); };
       applyZoom(o);
       if (window.ResizeObserver) new ResizeObserver(function () { if (typeof o.zoom === 'string') applyZoom(o); }).observe(o.body);
       panel.querySelector('[data-act="reload"]').onclick = function () { reload(o); };
@@ -637,7 +641,7 @@ function openCfg() {
     u.setAttribute('aria-label', 'Alamat Tampilan ' + (i + 1));
     var zi = document.createElement('input');
     zi.type = 'text'; zi.className = 'cfg-zoom'; zi.placeholder = '100 / auto';
-    zi.value = normZoom(PANELS[i].zoom);
+    zi.value = normZoom(PANELS[i].zoom == null ? 'auto' : PANELS[i].zoom);
     zi.title = 'Zoom: angka 25-300 (%), atau auto / auto1920 (lebar halaman asli dalam px)';
     zi.setAttribute('aria-label', 'Zoom persen Tampilan ' + (i + 1));
     var er = document.createElement('div');
@@ -688,7 +692,7 @@ function cfgSave() {
 function cfgReset() {
   if (!confirm('Kembalikan semua judul dan link ke bawaan file?')) return;
   try { localStorage.removeItem(STORE_KEY); } catch (e) {}
-  PANELS = DEFAULT_PANELS.map(function (p) { return { title: p.title, url: p.url, zoom: 100 }; });
+  PANELS = DEFAULT_PANELS.map(function (p) { return { title: p.title, url: p.url, zoom: 'auto1366' }; });
   ex = -1;
   buildPanels();
   applyLayout();
