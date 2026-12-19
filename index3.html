@@ -80,7 +80,14 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 .icon-btn:hover { background: rgba(255,255,255,.08); color: var(--text); }
 .icon-btn svg { width: 14px; height: 14px; }
 .panel-body { position: relative; flex: 1; min-height: 0; background: #0a0f1a; }
-.panel-body iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: none; background: #fff; }
+.panel-body { overflow: hidden; }
+.panel-body iframe { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: none; background: #fff; transform-origin: 0 0; }
+.zoom { display: inline-flex; align-items: center; gap: 0; margin-right: 4px; }
+.zoom .zv { min-width: 40px; height: 22px; padding: 0 4px; border: none; background: transparent; color: var(--text2); font: inherit; font-size: 11px; cursor: pointer; border-radius: 6px; }
+.zoom .zv:hover { background: rgba(255,255,255,.08); color: var(--text); }
+.zoom .icon-btn { width: 22px; font-size: 15px; line-height: 1; }
+.cfg-row input.cfg-zoom { text-align: center; }
+body.kiosk .zoom { display: none; }
 .overlay {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 10px; text-align: center; padding: 16px; background: #0a0f1a; transition: opacity .3s;
@@ -103,7 +110,7 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 .cfg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .cfg-head h2 { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; }
 .cfg-hint { font-size: 12px; color: var(--text2); line-height: 1.5; margin-bottom: 12px; }
-.cfg-row { display: grid; grid-template-columns: 130px minmax(0,1fr) minmax(0,2fr); gap: 8px; align-items: center; margin-bottom: 8px; }
+.cfg-row { display: grid; grid-template-columns: 130px minmax(0,1fr) minmax(0,2fr) 72px; gap: 8px; align-items: center; margin-bottom: 8px; }
 .cfg-row.off { opacity: .55; }
 .cfg-n { font-size: 12px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .cfg-row input, .cfg-bak textarea {
@@ -236,8 +243,14 @@ var PANELS = [
   { title: 'Tampilan 12', url: '' }
 ];
 
-var DEFAULT_PANELS = PANELS.map(function (p) { return { title: p.title, url: p.url }; });
+var DEFAULT_PANELS = PANELS.map(function (p) { return { title: p.title, url: p.url, zoom: 100 }; });
 var STORE_KEY = 'posko_panels';
+
+function normZoom(z) {
+  z = parseInt(z, 10);
+  if (isNaN(z)) return 100;
+  return Math.max(25, Math.min(300, z));
+}
 
 function normUrl(v) {
   v = String(v || '').trim();
@@ -256,7 +269,7 @@ function normUrl(v) {
       for (var i = 0; i < 12; i++) {
         if (a[i] && typeof a[i] === 'object') {
           var r = normUrl(a[i].url);
-          PANELS[i] = { title: String(a[i].title || ('Tampilan ' + (i + 1))).slice(0, 60), url: r.err ? '' : r.url };
+          PANELS[i] = { title: String(a[i].title || ('Tampilan ' + (i + 1))).slice(0, 60), url: r.err ? '' : r.url, zoom: normZoom(a[i].zoom) };
         }
       }
     }
@@ -383,6 +396,16 @@ if (qs('tv') === '1') { document.body.classList.add('show-tv'); document.getElem
   }
 })();
 
+function applyZoom(o) {
+  var z = o.zoom / 100;
+  if (o.frame) {
+    o.frame.style.width = (100 / z) + '%';
+    o.frame.style.height = (100 / z) + '%';
+    o.frame.style.transform = z === 1 ? '' : 'scale(' + z + ')';
+  }
+  if (o.zv) o.zv.textContent = o.zoom + '%';
+}
+
 function buildPanels() {
   grid.innerHTML = '';
   els = [];
@@ -397,6 +420,7 @@ function buildPanels() {
         '<div class="panel-head">' +
           '<div class="panel-title"><span class="dot"></span><span class="name"></span><span class="tvs"></span></div>' +
           '<div class="panel-actions">' +
+            '<span class="zoom"><button class="icon-btn" data-act="zout" title="Perkecil (zoom out)">−</button><button class="zv" data-act="zreset" title="Klik untuk kembali 100%">100%</button><button class="icon-btn" data-act="zin" title="Perbesar (zoom in)">+</button></span>' +
             '<button class="icon-btn" data-act="reload" title="Muat ulang">' + ICON.reload + '</button>' +
             '<a class="icon-btn" data-act="ext" title="Buka di tab baru" target="_blank" rel="noopener">' + ICON.ext + '</a>' +
             '<button class="icon-btn" data-act="expand" title="Perbesar">' + ICON.expand + '</button>' +
@@ -430,6 +454,22 @@ function buildPanels() {
         o.ext.style.display = 'none';
         o.overlay.innerHTML = ICON.link + '<p>Link belum diatur.<br>Klik <code>Atur link</code> di bar atas.</p>';
       }
+      o.zoom = normZoom(p.zoom);
+      o.zv = panel.querySelector('.zv');
+      function setZ(z) {
+        o.zoom = normZoom(z);
+        applyZoom(o);
+        PANELS[i].zoom = o.zoom;
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(PANELS)); } catch (e) {}
+      }
+      function stepZ(dir) {
+        var z = o.zoom, st = z >= 100 ? 10 : 5;
+        setZ(dir > 0 ? z + st : z - st);
+      }
+      panel.querySelector('[data-act="zin"]').onclick = function () { stepZ(1); };
+      panel.querySelector('[data-act="zout"]').onclick = function () { stepZ(-1); };
+      o.zv.onclick = function () { setZ(100); };
+      applyZoom(o);
       panel.querySelector('[data-act="reload"]').onclick = function () { reload(o); };
       o.expandBtn.onclick = function () { toggleExpand(i); };
       grid.appendChild(panel);
@@ -552,7 +592,7 @@ function openCfg() {
   var rows = document.getElementById('cfg-rows');
   rows.innerHTML = '';
   document.getElementById('cfg-hint').textContent =
-    'Susunan saat ini: ' + cnt + ' tampilan. Tampilan yang tidak dipakai susunan ini tampak redup, tetapi tetap bisa diisi. ' +
+    'Zoom 25–300% (kolom kanan; juga ada tombol − / + di judul tiap panel). Susunan saat ini: ' + cnt + ' tampilan. Tampilan yang tidak dipakai susunan ini tampak redup, tetapi tetap bisa diisi. ' +
     'Alamat tanpa http:// atau https:// otomatis diberi https://. Pengaturan disimpan di browser ini.';
   for (var i = 0; i < 12; i++) {
     var l = letterOf(i);
@@ -577,10 +617,15 @@ function openCfg() {
     u.setAttribute('inputmode', 'url');
     u.setAttribute('autocomplete', 'off');
     u.setAttribute('aria-label', 'Alamat Tampilan ' + (i + 1));
+    var zi = document.createElement('input');
+    zi.type = 'number'; zi.className = 'cfg-zoom'; zi.min = 25; zi.max = 300; zi.step = 5;
+    zi.value = normZoom(PANELS[i].zoom);
+    zi.title = 'Zoom (%)';
+    zi.setAttribute('aria-label', 'Zoom persen Tampilan ' + (i + 1));
     var er = document.createElement('div');
     er.className = 'cfg-err';
     u.addEventListener('input', (function (er) { return function () { er.textContent = ''; }; })(er));
-    row.appendChild(lab); row.appendChild(t); row.appendChild(u); row.appendChild(er);
+    row.appendChild(lab); row.appendChild(t); row.appendChild(u); row.appendChild(zi); row.appendChild(er);
     rows.appendChild(row);
   }
   document.getElementById('cfg-json').value = '';
@@ -603,7 +648,7 @@ function readCfg() {
     var r = normUrl(u.value);
     er.textContent = r.err || '';
     if (r.err) { ok = false; if (!firstBad) firstBad = u; }
-    list.push({ title: (t.value.trim() || ('Tampilan ' + (i + 1))).slice(0, 60), url: r.url });
+    list.push({ title: (t.value.trim() || ('Tampilan ' + (i + 1))).slice(0, 60), url: r.url, zoom: normZoom(row.querySelector('.cfg-zoom').value) });
   });
   if (firstBad) firstBad.focus();
   return { ok: ok, list: list };
@@ -625,7 +670,7 @@ function cfgSave() {
 function cfgReset() {
   if (!confirm('Kembalikan semua judul dan link ke bawaan file?')) return;
   try { localStorage.removeItem(STORE_KEY); } catch (e) {}
-  PANELS = DEFAULT_PANELS.map(function (p) { return { title: p.title, url: p.url }; });
+  PANELS = DEFAULT_PANELS.map(function (p) { return { title: p.title, url: p.url, zoom: 100 }; });
   ex = -1;
   buildPanels();
   applyLayout();
@@ -635,7 +680,7 @@ function cfgReset() {
 function cfgExport() {
   var arr = [];
   Array.prototype.forEach.call(document.querySelectorAll('#cfg-rows .cfg-row'), function (row) {
-    arr.push({ title: row.querySelector('.cfg-title').value, url: row.querySelector('.cfg-url').value });
+    arr.push({ title: row.querySelector('.cfg-title').value, url: row.querySelector('.cfg-url').value, zoom: normZoom(row.querySelector('.cfg-zoom').value) });
   });
   var box = document.getElementById('cfg-json');
   box.value = JSON.stringify(arr);
@@ -652,6 +697,7 @@ function cfgImport() {
     if (arr[i] && typeof arr[i] === 'object') {
       row.querySelector('.cfg-title').value = String(arr[i].title || '').slice(0, 60);
       row.querySelector('.cfg-url').value = String(arr[i].url || '');
+      row.querySelector('.cfg-zoom').value = normZoom(arr[i].zoom);
       row.querySelector('.cfg-err').textContent = '';
     }
   });
