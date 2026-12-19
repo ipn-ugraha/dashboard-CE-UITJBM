@@ -264,9 +264,15 @@ function normUrl(v) {
   return { url: 'https://' + v };
 }
 
-(function () {
+function storeKey(n) { return STORE_KEY + '_' + n; }
+
+/* Tiap jumlah tampilan (1, 4, 5, 6, 12) punya isian link sendiri-sendiri */
+function loadPanels(n) {
+  PANELS = DEFAULT_PANELS.map(function (p) { return { title: p.title, url: p.url, zoom: p.zoom }; });
   try {
-    var a = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    var raw = localStorage.getItem(storeKey(n));
+    if (raw == null && n === 5) raw = localStorage.getItem(STORE_KEY); /* migrasi pengaturan lama */
+    var a = JSON.parse(raw || 'null');
     if (Array.isArray(a)) {
       for (var i = 0; i < 12; i++) {
         if (a[i] && typeof a[i] === 'object') {
@@ -276,7 +282,7 @@ function normUrl(v) {
       }
     }
   } catch (e) {}
-})();
+}
 
 /* Auto refresh panel yang tampil (menit). 0 = nonaktif */
 var AUTO_REFRESH_MINUTES = 0;
@@ -479,7 +485,7 @@ function buildPanels() {
         o.zoom = normZoom(z);
         applyZoom(o);
         PANELS[i].zoom = o.zoom;
-        try { localStorage.setItem(STORE_KEY, JSON.stringify(PANELS)); } catch (e) {}
+        try { localStorage.setItem(storeKey(cnt), JSON.stringify(PANELS)); } catch (e) {}
       }
       function stepZ(dir) {
         var z = effZoom(o), st = z >= 100 ? 10 : 5;
@@ -575,7 +581,9 @@ function renderControls() {
 }
 
 function setLayout(n, v) {
+  var changed = n !== cnt;
   cnt = n; vIdx = v; ex = -1;
+  if (changed) { loadPanels(cnt); buildPanels(); }
   applyLayout();
   renderControls();
 }
@@ -614,7 +622,7 @@ function openCfg() {
   var rows = document.getElementById('cfg-rows');
   rows.innerHTML = '';
   document.getElementById('cfg-hint').textContent =
-    'Zoom: angka 25–300%, atau "auto" agar halaman pas selebar panel (anggap lebar asli 1366px; "auto1920" untuk 1920px). Susunan saat ini: ' + cnt + ' tampilan. Tampilan yang tidak dipakai susunan ini tampak redup, tetapi tetap bisa diisi. ' +
+    'Zoom: angka 25–300%, atau "auto" agar halaman pas selebar panel (anggap lebar asli 1366px; "auto1920" untuk 1920px). Anda mengatur susunan ' + cnt + ' tampilan; tiap jumlah tampilan punya isian sendiri.  Tampilan yang tidak dipakai susunan ini tampak redup, tetapi tetap bisa diisi. ' +
     'Alamat tanpa http:// atau https:// otomatis diberi https://. Pengaturan disimpan di browser ini.';
   for (var i = 0; i < 12; i++) {
     var l = letterOf(i);
@@ -681,7 +689,7 @@ function cfgSave() {
   if (!f.ok) return;
   PANELS = f.list;
   var saved = true;
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(PANELS)); } catch (e) { saved = false; }
+  try { localStorage.setItem(storeKey(cnt), JSON.stringify(PANELS)); } catch (e) { saved = false; }
   closeCfg();
   ex = -1;
   buildPanels();
@@ -691,7 +699,7 @@ function cfgSave() {
 
 function cfgReset() {
   if (!confirm('Kembalikan semua judul dan link ke bawaan file?')) return;
-  try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+  try { localStorage.removeItem(storeKey(cnt)); if (cnt === 5) localStorage.removeItem(STORE_KEY); } catch (e) {}
   PANELS = DEFAULT_PANELS.map(function (p) { return { title: p.title, url: p.url, zoom: 'auto1366' }; });
   ex = -1;
   buildPanels();
@@ -751,6 +759,7 @@ tick(); setInterval(tick, 1000);
 
 if (AUTO_REFRESH_MINUTES > 0) setInterval(reloadAll, AUTO_REFRESH_MINUTES * 60 * 1000);
 
+loadPanels(cnt);
 buildPanels();
 applyLayout();
 renderControls();
